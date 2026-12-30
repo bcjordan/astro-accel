@@ -1,5 +1,7 @@
 # astro-accel 4.0.0
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25775352.svg)](https://doi.org/10.5281/zenodo.25775352)
+
 High-precision CPU (AVX2/OpenMP) and CUDA astronomy kernels for Python. `astro-accel` ships six batched core routines alongside 36 verified kernel families covering time series, imaging, strong lensing, clustering, density estimation, dynamics, spectroscopy, cosmology, gravitational-wave Kerr black-hole perturbation theory (BHPT), and exact modular perturbation series.
 
 [Benchmarks](BENCHMARKS.md) · [Kernel guide](docs/KERNELS.md) · [Prior art](docs/PRIOR_ART.md) · [Core methods](paper/paper.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)

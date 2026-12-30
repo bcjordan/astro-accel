@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this software and the methods used in your analysis."
+title: astro-accel
+type: software
+authors:
+  - family-names: Jordan
+    given-names: Brian
+version: 4.0.0
+license: MIT
+repository-code: https://github.com/bcjordan/astro-accel

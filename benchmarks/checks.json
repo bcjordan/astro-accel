@@ -1,0 +1,318 @@
+{
+  "L4": {
+    "controls": {
+      "cpu": {
+        "LS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "BLS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "events": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        }
+      },
+      "cuda": {
+        "LS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "BLS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "events": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        }
+      }
+    },
+    "validation": {
+      "exact_same_host": {
+        "max_abs": {
+          "power_1f": 0.0,
+          "valid": 0.0
+        },
+        "index_mismatches": {},
+        "hist": [
+          17000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "digests_equal": true,
+      "nifty": [
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "L40S": {
+    "controls": {
+      "cpu": {
+        "LS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "BLS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "events": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        }
+      },
+      "cuda": {
+        "LS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "BLS": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        },
+        "events": {
+          "each": 64,
+          "injected_correct_above_cut": 64,
+          "null_any_above_cut": 0
+        }
+      }
+    },
+    "validation": {
+      "exact_same_host": {
+        "max_abs": {
+          "power_1f": 0.0,
+          "valid": 0.0
+        },
+        "index_mismatches": {},
+        "hist": [
+          17000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "digests_equal": true,
+      "nifty": [
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pool_mb": 60.431872,
+          "max_abs": {
+            "power_1f": 1.0278584241379951e-07,
+            "valid": 0.0
+          },
+          "index_mismatches": {},
+          "hist": [
+            100,
+            19,
+            157,
+            1439,
+            14067,
+            104554,
+            228695,
+            58752,
+            1806,
+            62,
+            48,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

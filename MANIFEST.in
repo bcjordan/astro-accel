@@ -1,0 +1,7 @@
+include BENCHMARKS.md CITATION.cff CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md verify_dist.py
+recursive-include benchmarks *.py *.json
+recursive-include docs *.md *.png
+recursive-include tests *.py
+recursive-include paper *.md *.bib *.png
+include NOTICE
+recursive-include src/astro_accel *.cu *.cpp *.c *.h *.hpp *.cuh *.sh *.json LICENSE py.typed

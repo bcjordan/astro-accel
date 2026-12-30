@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astro-accel"
+version = "4.0.0"
+requires-python = ">=3.11"
+authors = [{name = "Brian Jordan"}]
+dependencies = ["numpy>=1.26", "scipy>=1.13", "mpmath>=1.3"]
+description = "Batched astronomical time series, imaging and template fits on CPU and CUDA"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/bcjordan/astro-accel"
+
+[project.optional-dependencies]
+astrometry = ["astropy>=6", "numba>=0.60"]
+cache = ["zfpy>=1.0.1"]
+dynamics = ["galpy>=1.10"]
+lensing = ["lenstronomy>=1.12"]
+pulsar = ["pint-pulsar>=1"]
+legacy = ["torch>=2", "finufft>=2"]
+cuda = ["cupy-cuda12x>=13,<15"]
+cuda12 = ["cupy-cuda12x>=13,<15"]
+cuda13 = ["cupy-cuda13x[ctk]>=14,<15"]
+astropy = ["astropy>=6"]
+dev = ["astropy>=6", "zfpy>=1.0.1", "pytest>=8", "ruff", "build", "mypy"]
+bench = ["astropy>=6", "scipy>=1.15", "matplotlib>=3.8", "nifty-ls==1.1.0"]
+survey = ["astropy>=6", "pyarrow>=18", "boto3>=1.35", "aiohttp", "obstore", "polars", "duckdb"]
+
+[tool.setuptools.package-data]
+astro_accel = ["py.typed", "**/*.cu", "**/*.cpp", "**/*.c", "**/*.h", "**/*.hpp", "**/*.cuh", "**/*.sh", "**/*.json", "**/LICENSE"]
+
+[tool.ruff]
+target-version = "py311"
+
+[project.scripts]
+astro-accel = "astro_accel.cli:main"
+
+[tool.ruff.lint]
+select = ["E9", "F", "I"]

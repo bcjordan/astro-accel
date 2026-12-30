@@ -1,0 +1,26 @@
+name: Distribution tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install build ruff mypy pytest numpy astropy zfpy
+      - run: ruff check src tests benchmarks verify_dist.py
+      - run: python -m build
+      - run: python verify_dist.py
+      - run: python -m pip install dist/*.whl
+      - run: python -m pytest -q
+      - run: mypy src/astro_accel/{_common,_core_imaging,_core_spectral,events,period}.py --follow-imports=silent --ignore-missing-imports --check-untyped-defs
+      - run: python -m pytest -q
+      - run: python -m pip install --force-reinstall --no-deps dist/*.tar.gz
+      - run: python -m pytest -q

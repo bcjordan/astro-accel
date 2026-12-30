@@ -1,0 +1,26 @@
+name: Optional GPU tests
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  cuda:
+    # Configure an approval-protected environment and disposable CUDA 12 runner.
+    if: github.event_name == 'workflow_dispatch' || (github.event.label.name == 'gpu-test' && github.event.pull_request.head.repo.full_name == github.repository)
+    environment: gpu-review
+    runs-on: [self-hosted, linux, gpu, sm89, optix]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build pytest astropy zfpy 'cupy-cuda12x==13.5.1'
+      - run: python -m build && python verify_dist.py
+      - run: python -m pip install dist/*.whl
+      - run: python -c 'import cupy; assert cupy.cuda.runtime.getDeviceCount()'
+      - run: EXPECTED_BACKEND=cuda python -m pytest -q

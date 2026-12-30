@@ -1,0 +1,8 @@
+astro-accel 4.0.0
+Copyright (c) 2026 Brian Jordan. Distributed under the MIT License.
+
+The transit and occultation implementations include MIT-licensed source
+by Dan Foreman-Mackey, copyright 2018, 2019, 2020, 2021. Each copy retains
+its license under astro_accel/_kernels/{transit,occult}/upstream/LICENSE.
+See docs/PRIOR_ART.md for algorithm references and independent software.
+CUDA, OptiX and other optional dependencies are distributed separately.

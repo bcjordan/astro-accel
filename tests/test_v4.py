@@ -464,14 +464,13 @@ def test_gather(rng):
     q = p[:24]
     r = np.linspace(0.0, 0.3, len(q))
     r[0] = 0.25
+    auto = "optix" if os.getenv("EXPECTED_AUTO_BACKEND", B) == "cuda" else "cpu"
     for backend in ["optix", "cuda", "auto"] if B == "cuda" else ["cpu", "auto"]:
         ptr, ids, actual = aa.spatial.optix_neighbors(
             p, q, r, backend=backend, return_backend=True
         )
         print("CSR", backend, actual, len(ids))
-        assert actual == (
-            backend if backend != "auto" else ("optix" if B == "cuda" else "cpu")
-        )
+        assert actual == (backend if backend != "auto" else auto)
         for i, x in enumerate(q):
             equal(
                 np.sort(ids[ptr[i] : ptr[i + 1]]),
@@ -605,7 +604,7 @@ def test_kde_adaptive(rng):
 
 
 def test_dispatch_rejects_unapproved_modes():
-    assert aa.__version__ == "4.1.0"
+    assert aa.__version__ == "4.2.0"
     assert not hasattr(aa.inference, "rsvd")
     for fn, args in [
         (aa.imaging.radon_streak, (np.zeros((8, 8)),)),

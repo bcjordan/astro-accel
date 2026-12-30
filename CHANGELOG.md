@@ -1,5 +1,13 @@
 # Changes
 
+## 4.2.0
+
+- Accelerated weighted Lomb–Scargle searches with complex128 ragged NUFFTs. On an L4, the 10,000-curve replay took 99.2 ms in automatic mode (21.5× faster than 4.1.0) and 58.4 ms with prevalidated inputs (36.6×). On shared timestamps the public search took 86.9 ms versus 149.4 ms for batched `nifty-ls`. [Benchmark details](BENCHMARKS.md)
+- Added rolling-ball backgrounds, 16-bit mode resampling and uint8 medians with byte-for-byte reference tests.
+- Added polar arc scoring with a 14-frame, 3.75-hour lookback, deterministic ties and NumPy, CPU and CUDA implementations in FP64 and FP32. Added FP64 projected orbit stacks.
+- Added eleven terrain maps and pulsar scintillation resampling with reusable spline plans and centered secondary spectra.
+- Extended package verification and installed tests to cover the new native sources, causal prefixes and backend agreement.
+
 ## 4.1.0
 
 - Added AVX2/OpenMP and CUDA FP64 engines for untruncated Voigt opacity, PSF-convolved Sérsic batches, IceCube stacking and sky scrambles, pulsar timing likelihoods and fixed-sky TaylorF2 relative binning.

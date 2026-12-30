@@ -343,7 +343,7 @@ def test_installed_wheel():
     from importlib.resources import files
 
     dist = distribution("astro-accel")
-    assert dist.version == "4.1.0"
+    assert dist.version == "4.2.0"
     assert (
         dist.locate_file("astro_accel/__init__.py").resolve()
         == files(aa).joinpath("__init__.py").resolve()

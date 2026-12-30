@@ -1,4 +1,51 @@
-# Kernel guide for astro-accel 4.1.0
+# Kernel guide for astro-accel 4.2.0
+
+## New routines in 4.2
+
+All new functions take host arrays. Choose `backend="cpu"` for C++17, AVX2 and OpenMP or `backend="cuda"` for CuPy. The terrain GPU routine additionally needs nvcc and targets compute capability 8.9. The separate time-series, coronagraph, terrain and spectral functions default to automatic backend selection. Raster functions default to one CPU thread and accept `num_threads`. Set `OMP_NUM_THREADS` before starting Python to bound other CPU calls.
+
+### Nonuniform Fourier transforms and period search
+
+`timeseries.nufft1d1_ragged_csr(x, c, offsets, n_modes)` returns a complex128 matrix, one row per curve, with modes `k = arange(n_modes) - n_modes // 2`. It sums `c[j] * exp(1j * k * x[j])`. The unnormalized adjoint `timeseries.nufft1d2_ragged_csr(x, modes, offsets)` uses negative phase and returns a flat array. Use radians in [−π, π], 16 through 8,388,608 modes and strictly increasing integer offsets beginning at zero. Point indices must fit signed 32-bit indexing. Set `shared=True` to pass a single x vector for equal-length rows. Coefficients remain packed.
+
+`timeseries.lomb_scargle_ragged_nufft(t, y, offsets, frequencies, errors=None)` returns a core `Result` with `power_1f` and `valid`. For `shared=True`, supply one time vector and packed observations and errors. Each row needs at least three observations with distinct times, positive uncertainties and a positive increasing uniform grid of at least 16 frequencies. Constant data give zero power and a false validity flag.
+
+```python
+import numpy as np
+from astro_accel import timeseries
+
+t = np.linspace(0, 20, 101)
+y = np.concatenate([np.sin(2*np.pi*f*t) for f in (0.35, 0.62)])
+grid = np.linspace(0.1, 1.1, 1001)
+scan = timeseries.lomb_scargle_ragged_nufft(t, y, [0, 101, 202], grid, shared=True)
+print(grid[scan.values["power_1f"].argmax(axis=1)])
+```
+
+`batched_lomb_scargle` retains its CPU default. Its new default `mode="auto"` uses the NUFFT for a single uniform grid of at least 256 bins on a supported backend. Irregular grids, short grids and independent harmonics use direct evaluation. Choose `mode="native"` for direct evaluation, `"exact"` for host trigonometry, `"nufft"` for automatic NUFFT selection or `"csr"` for the general FFT path. Both fast modes use a relative time origin per row, inverse-variance weights and a floating mean.
+
+The general path uses a 16-point prolate spheroidal window on a twice-oversampled grid and three transforms per row. Work per well-conditioned row scales as O(samples + bins log bins). For 2,000 bins, at most 256 observations per row and at least 94,208 bytes of opt-in shared memory per block, CUDA uses a 14-point stencil and a 4,096-cell radix-eight FFT. Three streams overlap transfers of up to 500 curves per tile. The returned host array owns its pooled pinned buffer. Set `return_device=True` to retain CUDA results on the device.
+
+NUFFT power is an approximation in double precision. Atomic accumulation can change low bits. Near-singular covariance fits use a direct weighted least-squares refit. For difficult phase ranges or exceptionally small frequency spacings compare with direct evaluation. The numerical tests check worst-row relative L2 error against direct sums and peak agreement on seeded curves.
+
+### Raster kernels
+
+- `imaging.rolling_ball_background(image, radius=100, nansafe=False)` returns the background for a float32 or float64 plane. The centered circular kernel has a nonnegative integer radius. Subtract the result for the residual. The NaN-safe scan follows scikit-image row order.
+- `imaging.mode_resample_16bit(image, out_shape, extent=None, nodata=None, valid=None, tie="FIRST", return_mask=False)` computes GDAL-style running weighted mode on a single axis-aligned int16 or uint16 band. Extent is (left, top, right, bottom) in source pixel-edge coordinates increasing down and right. Supply an in-bounds extent and an optional Boolean validity plane. Ties support FIRST, MIN and MAX. Empty footprints use nodata or zero. Request the mask to distinguish valid zeros. No CRS transform is applied.
+- `imaging.median_filter_uint8(image, size, mode="reflect", cval=0)` uses an odd centered square of width 1 through 255. Boundary options are reflect, mirror, nearest, wrap and constant. Padded image sizes must fit signed 32-bit indexing.
+
+### Coronagraph stacks and terrain
+
+Both stackers take finite numerator and nonnegative weight planes over time. Zero weight omits a sample. Prepare the frames, orbital projections and masks before calling these functions.
+
+- `coronagraph.ccor1_expanding_arc(psi, phi, dt_hr, hypotheses)` also appears in `imaging`. Supply two nonempty (T, 90, 128) arrays, with sectors centered at 2°, 6°, …, 358° and radii from 4 to 17.6 solar radii. Each of K template rows gives radius, radial velocity, acceleration, x offset and y offset in solar radii and hours. Input arrays are checked and packed in the selected precision. Use `precision="float32"` with explicitly converted arrays for single precision. The default is `"float64"`. Both support `backend="numpy"`, `"cpu"`, `"cuda"` and `"auto"`. The `ccor1_expanding_arc_cuda` entry point requires CUDA.
+- For a single endpoint, supply strictly increasing relative hours ending at zero. For multiple endpoints, pass a nonempty integer vector as `score_indices` and strictly increasing hours from a common origin. Each score uses at most the latest 14 frames within 3.75 hours through that index. Templates refer to the position at each endpoint. Results have shape (K,) or (number of indices, K) in request order. Split requests larger than 16,777,216 scores.
+- Arc outputs are `snr`, positive fraction `fpos`, `width` and zero-based `start`. Ties favor the lowest start, then the first width in (30, 45, 60, 90) sectors. A missing arc returns (0, 0, 0, −1). This is a score on supplied planes. Any upstream background and mask estimates must themselves respect the time order for a causal analysis.
+- `imaging.coronagraph_kepler_stack(psi, phi, offsets, min_valid=8)` takes (time, height, width) arrays and (tracks, time, 2) pixel displacements (dx, dy). Each track returns raw SNR, SNR after removing the two largest numerators, valid count and minimum half-stack SNR under raw, trim2, nvalid and halfmin. Trimmed scores require two additional valid frames. Split large banks to bound the four output cubes.
+- `imaging.terrain_pit_svf_lrm(dem, pixel_size=2., lrm_sigma=25.)` uses meters and a Gaussian sigma in pixels. Nonfinite values and elevations outside (−50000, 50000) are missing. A four-level pyramid supplies 32 horizon directions and eight ring radii. The result contains svf, pos_open, neg_open, lrm, slope, pit_score, pit_depth, pit_radius_m, pit_dd_ratio, pit_wall_frac and pit_rim_lip. Angles use radians and invalid centers return zeros.
+
+### Pulsar dynamic spectra
+
+`spectral.pulsar_scintillation_resample(frequency_mhz, data, secondary=False, window=None)` takes four or more strictly ordered positive channels and a (frequency, time) image. It returns descending wavelengths in meters and cubic not-a-knot interpolation at the corresponding MHz coordinates rounded to six decimals. With `secondary=True`, the function centers the image, optionally applies a same-shape taper and recenters, then returns shifted 2D Fourier power normalized by the square of the number of resampled pixels. For repeated images, construct `plan = spectral.ScintillationPlan(frequency_mhz, backend="cuda")` once on the selected device. Use `plan.lam` and `plan(data, secondary=True)`.
 
 ## FP64 engines added in 4.1
 

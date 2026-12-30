@@ -20,11 +20,12 @@ __all__ = [
     "shift_and_stack_fp32",
 ]
 
-__version__ = "4.1.0"
+__version__ = "4.2.0"
 MODULES = (
     "timeseries",
     "spatial",
     "imaging",
+    "coronagraph",
     "spectral",
     "inference",
     "firewall",

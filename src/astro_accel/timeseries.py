@@ -5,6 +5,9 @@ from ._exact import (
 )
 from ._inference import carma_kalman as carma_kalman
 from ._kernels.carma.carma_kalman import CarmaBank as CarmaBank
+from ._kernels.nufft import lomb_scargle_ragged_nufft as lomb_scargle_ragged_nufft
+from ._kernels.nufft import nufft1d1_ragged_csr as nufft1d1_ragged_csr
+from ._kernels.nufft import nufft1d2_ragged_csr as nufft1d2_ragged_csr
 from ._legacy.timeseries import TimeSeriesAccel as TimeSeriesAccel
 from ._legacy.timeseries import compile_or_load_cpp_lib as compile_or_load_cpp_lib
 from ._timeseries import iccf_reverberation as iccf_reverberation

@@ -1,4 +1,48 @@
-# Benchmarks for astro-accel 4.1.0
+# Benchmarks for astro-accel 4.2.0
+
+## Lomb–Scargle in 4.2.0
+
+The same NVIDIA L4 processed 10,000 synthetic curves with distinct times, 180–220 samples each and 2,000 frequencies. The search used FP64 weights and a floating mean. Times are warm medians from host input to synchronized host output. The direct runs used three calls each and the accelerated runs used nine. All four 4.2 paths returned the same 10,000 peak bins as 4.1.0.
+
+| Path | Time | Speedup vs 4.1.0 | Worst per-curve relative L2 error |
+|---|---:|---:|---:|
+| 4.1.0 direct | 2,135.7 ms | 1.0× | Reference |
+| 4.2.0 direct | 2,131.1 ms | 1.0× | 0 |
+| General CSR | 174.2 ms | 12.3× | 1.89e−13 |
+| **Public API, automatic mode** | **99.2 ms** | **21.5×** | 1.93e−13 |
+| Fused pipeline, prevalidated arrays | 58.4 ms | 36.6× | 1.93e−13 |
+
+The fused timing includes both transfers and the three-stream computation. It starts with validated arrays and 32-bit offsets. The public API also checks inputs, builds validity masks and result metadata, and checks the output for nonfinite values. The fused path requires 2,000 frequencies, at most 256 samples per curve and sufficient shared memory. See the [kernel guide](docs/KERNELS.md) for dispatch rules.
+
+### Shared and independent timestamps
+
+A second L4 comparison used seven warm public calls and three calls to `nifty-ls` 1.1.0 with cuFINUFFT 2.6.0 at its default tolerance. Times include input and output transfers. Both workflows agreed with direct evaluation on every peak bin.
+
+| Input | Public automatic | nifty-ls | Worst relative L2, public / nifty-ls |
+|---|---:|---:|---:|
+| Shared, 1,000 curves × 1,000 observations × 10,000 bins | **86.9 ms** | 149.4 ms | 2.77e−13 / 5.06e−9 |
+| Independent, same shape as the replay | 101.6 ms | 50,717.7 ms | 1.93e−13 / 2.83e−9 |
+
+The shared comparison used prepacked CSR timestamps for astro-accel and a single batched call for nifty-ls. On independent timestamps the nifty-ls workflow called the library once per curve, including repeated planning and transfers. That timing depends heavily on plan reuse. The shared batch had a full warm-up and the independent nifty-ls loop warmed up on 64 curves. At its default tolerance, nifty-ls exceeded the 2e−12 relative error target in both comparisons.
+
+In a separate synthetic check, direct, CPU, CUDA CSR and fused searches each recovered **512/512** injected sinusoids within one frequency bin. All four also crossed threshold on **12/512** held-out noise curves (2.34%). The threshold came from the 99th percentile of a separate 512-curve noise sample. These counts describe the synthetic inputs only.
+
+### Imaging and spectral results
+
+Warm medians for the 4.2 development build used 16 CPU threads and an L4, with complete host outputs and five calls per backend. The reference column identifies the numerical check. The CPU was faster on the rolling ball, categorical mode and reused spline at these sizes.
+
+| Workload | CPU | L4 | Reference and worst error across devices |
+|---|---:|---:|---|
+| Rolling ball, 512², radius 35 | 0.981 ms | 2.133 ms | scikit-image, byte identical |
+| 16-bit mode, 1,024² to 256² | 0.946 ms | 1.326 ms | GDAL 3.12.2 via Rasterio, byte identical |
+| Byte median, 512², 31² window | 3.151 ms | 0.745 ms | SciPy, byte identical |
+| FP64 polar arcs, 4,096 templates × 12 frames | 23.570 ms | 4.222 ms | CPU and CUDA byte identical on four outputs |
+| FP64 orbit stacks, 24 tracks × 12 frames of 96 × 128 | 5.348 ms | 4.185 ms | NumPy, byte identical on four maps |
+| Terrain, 128 × 132, eleven maps | 13.501 ms | 6.214 ms | NumPy and SciPy, 1.78e−15 absolute |
+| Wavelength resampling, 928 × 154, reused plan | 0.314 ms | 0.995 ms | SciPy spline, 2.22e−15 absolute |
+| Secondary spectrum, same shape, including setup | 6.436 ms | 4.923 ms | SciPy and NumPy, 7.45e−20 absolute |
+
+The arc timing predates the shared CPU and CUDA implementation. The packaged scorer has separate tests for FP32 and FP64, including missing sectors, inward motion, ties and appended future frames. Agreement applies to the tested arrays at each precision. The timings exclude preparation of the polar planes and orbital projections. Earlier results below refer to their stated versions.
 
 ## FP64 engines in 4.1
 

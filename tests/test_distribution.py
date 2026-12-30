@@ -12,7 +12,7 @@ import astro_accel as aa
 
 
 def test_public_exports():
-    assert aa.__version__ == "4.1.0"
+    assert aa.__version__ == "4.2.0"
     assert aa.imaging.shift_and_stack_fp32 is aa.shift_and_stack_fp32
     assert aa.spectral.batched_template_chi2 is aa.batched_template_chi2
     assert aa.imaging.forced_psf_photometry is aa.forced_psf_photometry
@@ -98,7 +98,7 @@ def test_cli_quick_bench():
     from astro_accel.cli import _format_bench_table, run_quick_bench
 
     report = run_quick_bench()
-    assert report["version"] == "4.1.0"
+    assert report["version"] == "4.2.0"
     assert report["mode"] == "quick"
     assert len(report["benchmarks"]) == 3
     for row in report["benchmarks"]:

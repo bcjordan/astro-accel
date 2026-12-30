@@ -1,10 +1,27 @@
-# astro-accel 4.1.0
+# astro-accel 4.2.0
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25775352.svg)](https://doi.org/10.5281/zenodo.25775352)
 
 High-precision CPU (AVX2/OpenMP) and CUDA astronomy kernels for Python. `astro-accel` ships six batched core routines alongside specialist kernels covering time series, imaging, strong lensing, clustering, density estimation, dynamics, spectroscopy, cosmology, gravitational-wave Kerr black-hole perturbation theory (BHPT), and exact modular perturbation series.
 
 [Benchmarks](BENCHMARKS.md) · [Kernel guide](docs/KERNELS.md) · [Prior art](docs/PRIOR_ART.md) · [Core methods](paper/paper.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
+
+## New in 4.2.0
+
+On an NVIDIA L4, a search of 10,000 light curves with distinct timestamps and 2,000 frequencies took **99.2 ms through the public API** (21.5× faster than 4.1.0). The fused pipeline took **58.4 ms with prevalidated inputs** (36.6× faster). Both timings include transfers. All 10,000 peak bins agreed with direct FP64 evaluation.
+
+On a separate batch of 1,000 curves with shared timestamps and 10,000 frequencies, the public search took **86.9 ms**, compared with **149.4 ms** for batched `nifty-ls` with cuFINUFFT. See the [benchmark results](BENCHMARKS.md) for timing boundaries, accuracy and controls.
+
+| Family | What changed |
+|---|---|
+| Period search | `batched_lomb_scargle` selects a batched FP64 NUFFT on eligible uniform grids. Use `mode="native"` for direct sums. Type 1 and 2 transforms support ragged rows. |
+| Raster filters | Rolling-ball background, 16-bit mode resampling and byte median filters matched the reference bytes on tested images. |
+| Polar arcs | A trailing-window scorer compares expanding and inward templates with deterministic sector ties in FP64 or explicit FP32. |
+| Orbit stacks | Projected tracks return three FP64 score maps and an integer valid count. |
+| Terrain | Eleven maps describe sky visibility, relief and pit morphology. |
+| Pulsar scintillation | Reusable cubic splines resample dynamic spectra for a normalized secondary spectrum. |
+
+The [kernel guide](docs/KERNELS.md) gives array layouts, backend requirements and numerical limits.
 
 ## Five FP64 engines in 4.1
 
@@ -63,10 +80,10 @@ See [BENCHMARKS.md](BENCHMARKS.md) and [benchmarks/v4_benchmarks.json](benchmark
 
 ## Install and Verify
 
-Requires Python 3.11 or newer. From a source checkout:
+Install the release with Python 3.11 or newer.
 
 ```sh
-python -m pip install .
+python -m pip install astro-accel
 astro-accel doctor
 astro-accel checkasm
 astro-accel bench --quick
@@ -75,7 +92,7 @@ astro-accel bench --quick
 For CUDA 12 GPU acceleration (CuPy 13 or 14):
 
 ```sh
-python -m pip install '.[cuda]'
+python -m pip install 'astro-accel[cuda]'
 ```
 
 NumPy, SciPy, and mpmath are required. Compiled native CPU kernels use Linux x86-64 with AVX2, FMA, GCC, OpenMP, and `libmvec`, and compile lazily into a user cache directory (`ASTRO_ACCEL_CACHE_DIR`, `XDG_CACHE_HOME/astro_accel`, or the system temporary directory) without writing into `site-packages`. Optional extras include `astropy`, `astrometry`, `cache`, `dynamics`, `lensing`, `pulsar`, `survey`, `dev`, and `bench`.
@@ -88,17 +105,18 @@ NumPy, SciPy, and mpmath are required. Compiled native CPU kernels use Linux x86
 import numpy as np
 from astro_accel import batched_lomb_scargle
 
-t = np.arange(120) / 20.0
-flux = np.cos(2 * np.pi * t * 0.7)
-scan = batched_lomb_scargle(t, flux, [0, 120], [0.3, 0.7, 1.1])
-print(scan.values["power_1f"], scan.values["valid"], scan.run_info)
+t = np.r_[np.arange(120) / 20, np.arange(83) / 16]
+flux = np.cos(2 * np.pi * t * np.repeat([0.7, 1.1], [120, 83]))
+freq = np.linspace(0.01, 2, 2000)
+scan = batched_lomb_scargle(t, flux, [0, 120, 203], freq)
+print(freq[scan.values["power_1f"].argmax(axis=1)])
 ```
 
 Pass `backend="cuda"` to execute on GPU and `return_device=True` to keep results in CuPy device memory:
 
 ```python
 scan = batched_lomb_scargle(
-    t, flux, [0, 120], [0.3, 0.7, 1.1], backend="cuda", return_device=True
+    t, flux, [0, 120, 203], freq, backend="cuda", return_device=True
 )
 peak_indices = scan.values["power_1f"].argmax(axis=1)
 ```

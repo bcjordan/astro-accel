@@ -27,3 +27,7 @@ from ._spectral import xspec_rmf_cash as xspec_rmf_cash
 
 kelson_sky = kelson_sky_bspline
 kelson_sky_packed = _fit_packed
+from ._kernels.scintillation import ScintillationPlan as ScintillationPlan
+from ._kernels.scintillation import (
+    pulsar_scintillation_resample as pulsar_scintillation_resample,
+)

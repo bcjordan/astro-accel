@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 dist = root / "dist"
 (wheel,) = dist.glob("*.whl")
 (source,) = dist.glob("*.tar.gz")
-prefix = "astro_accel-4.1.0"
+prefix = "astro_accel-4.2.0"
 assert wheel.name == prefix + "-py3-none-any.whl" and source.name == prefix + ".tar.gz"
 pkg = root / "src" / "astro_accel"
 files = {
@@ -24,10 +24,28 @@ assert (
             if n.startswith("astro_accel/_kernels/") and n.count("/") > 2
         }
     )
-    == 66
+    == 71
 )
 for name in [
     "py.typed",
+    "_kernels/raster/rolling.cpp",
+    "_kernels/raster/rolling.cu",
+    "_kernels/raster/median.cpp",
+    "_kernels/raster/median.cu",
+    "_kernels/raster/mode.cpp",
+    "_kernels/raster/mode.cu",
+    "_kernels/coronagraph/expanding_arc.cpp",
+    "_kernels/coronagraph/expanding_arc.h",
+    "_kernels/coronagraph/arc.py",
+    "coronagraph.py",
+    "_kernels/coronagraph/expanding_arc.cu",
+    "_kernels/coronagraph/kepler_stack.cpp",
+    "_kernels/coronagraph/kepler_stack.cu",
+    "_kernels/terrain/terrain.cpp",
+    "_kernels/terrain/terrain.cu",
+    "_kernels/scintillation/spline.cu",
+    "_kernels/nufft/ragged.cu",
+    "_kernels/nufft/fused.cu",
     "_kernels/opacity_xsec/opacity_voigt_common.h",
     "_kernels/opacity_xsec/opacity_xsec.cpp",
     "_kernels/opacity_xsec/opacity_xsec.cu",
@@ -117,5 +135,5 @@ with zipfile.ZipFile(wheel) as z, tarfile.open(source) as tar:
             tar.extractfile(f"{prefix}/{path}").read() == (root / path).read_bytes()
         ), path
 print(
-    f"Verified {len(files)} runtime files across source, sdist and wheel, including 66 kernel directories."
+    f"Verified {len(files)} runtime files across source, sdist and wheel, including 71 kernel directories."
 )

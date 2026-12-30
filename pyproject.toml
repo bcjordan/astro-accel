@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "astro-accel"
-version = "4.1.0"
+version = "4.2.0"
 requires-python = ">=3.11"
 authors = [{name = "Brian Jordan"}]
 dependencies = ["numpy>=1.26", "scipy>=1.13", "mpmath>=1.3"]
@@ -27,7 +27,7 @@ cuda = ["cupy-cuda12x>=13,<15"]
 cuda12 = ["cupy-cuda12x>=13,<15"]
 cuda13 = ["cupy-cuda13x[ctk]>=14,<15"]
 astropy = ["astropy>=6"]
-dev = ["astropy>=6", "zfpy>=1.0.1", "pytest>=8", "ruff", "build", "mypy"]
+dev = ["astropy>=6", "zfpy>=1.0.1", "pytest>=8", "scikit-image>=0.25", "rasterio>=1.4", "ruff", "build", "mypy"]
 bench = ["astropy>=6", "scipy>=1.15", "matplotlib>=3.8", "nifty-ls==1.1.0"]
 survey = ["astropy>=6", "pyarrow>=18", "boto3>=1.35", "aiohttp", "obstore", "polars", "duckdb"]
 

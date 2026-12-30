@@ -1,5 +1,6 @@
 import itertools
 import math
+import shutil
 from typing import Literal
 
 import numpy as np
@@ -105,7 +106,7 @@ def batched_lomb_scargle(
     backend: Backend = "cpu",
     compute_hash: bool = False,
     return_device: bool = False,
-    mode: Literal["native", "exact"] = "native",
+    mode: Literal["auto", "native", "exact", "nufft", "csr"] = "auto",
     harmonics: bool = False,
 ) -> Values:
     """Floating-mean power on per-curve relative times. Frequencies use inverse time units.
@@ -113,9 +114,22 @@ def batched_lomb_scargle(
     Constant curves return zero and valid=False. Set harmonics for independent
     powers at twice the frequencies. CUDA native uses device trigonometry,
     exact uses host libm for comparison with the optional Astropy CPU path.
+    Auto selects the FP64 NUFFT on uniform grids with at least 256 bins.
+    Set mode="native" to force the original direct calculation.
     """
     t, y, o, e, f = _csr(t, y, offsets, errors, frequencies)
-    if mode not in ("exact", "native"):
+    from ._dispatch import avx2
+    from ._kernels.nufft import periodogram, uniform
+
+    if mode == "auto":
+        fast = (
+            len(f) >= 256
+            and not harmonics
+            and uniform(f)
+            and (backend == "cuda" or (avx2() and shutil.which("g++") is not None))
+        )
+        mode = "nufft" if fast else "native"
+    if mode not in ("exact", "native", "nufft", "csr"):
         raise ValueError("unknown trigonometry mode")
     starts = o[:-1]
     if np.any(np.minimum.reduceat(t, starts) == np.maximum.reduceat(t, starts)):
@@ -123,8 +137,17 @@ def batched_lomb_scargle(
     freq = np.concatenate([f, 2 * f]) if harmonics else f
     cp = array_module(backend)
     starts, lengths = o[:-1], np.diff(o)
-    t = t - np.repeat(t[starts], lengths)
     valid = np.maximum.reduceat(y, starts) != np.minimum.reduceat(y, starts)
+    if mode in ("nufft", "csr"):
+        if harmonics or not uniform(f):
+            raise ValueError(
+                "NUFFT needs one increasing uniform grid of at least 16 bins"
+            )
+        powers = periodogram(cp, t, y, o, e, f, return_device, fuse=mode != "csr")
+        if not valid.all():
+            powers[~valid] = 0
+        return {"power_1f": powers, "valid": cp.asarray(valid)}
+    t = t - np.repeat(t[starts], lengths)
     out = cp.zeros((len(starts), len(freq)), dtype="d")
     if cp is np:
         try:

@@ -28,8 +28,9 @@ def test_facade(name):
 def test_dispatch():
     for src in ("blend.cpp", "cube.cpp", "harmonic.cpp", xr._SRC):
         expected = os.environ.get("EXPECTED_BACKEND", "cpu")
-        be.resolve(src, expected)
-        assert be.resolve(src) == expected, src
+        assert be.resolve(src, expected) == expected, src
+        # A host testing explicit CPU calls may also have a working GPU.
+        assert be.resolve(src) == os.getenv("EXPECTED_AUTO_BACKEND", expected), src
 
 
 def test_missing_toolchain(monkeypatch):

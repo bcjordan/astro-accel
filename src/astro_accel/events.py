@@ -103,7 +103,8 @@ def batched_occultation_filter(
                 span = days - width
                 best = np.full((m, 2), -np.inf)
                 for mode, boxes in enumerate(bank[j]):
-                    num = den = 0.0
+                    num = np.zeros((m * 2, span), dtype="d")
+                    den = np.zeros((m * 2, span), dtype="d")
                     for a, z, h, v in boxes:
                         a, z = int(a), int(z)
                         num = num + h * (x[:, 0, z : z + span] - x[:, 0, a : a + span])

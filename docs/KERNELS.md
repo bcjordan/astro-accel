@@ -1,4 +1,38 @@
-# Kernel guide for astro-accel 4.0.0
+# Kernel guide for astro-accel 4.1.0
+
+## FP64 engines added in 4.1
+
+Choose `backend="cpu"` for AVX2/OpenMP or `backend="cuda"` for L4. Native builds use a temporary directory outside the installation. Use the CUDA extra with nvcc for opacity, imaging and neutrinos. The PTA and GW paths compile through CuPy. Set BLAS threads to one when using OpenMP for PTA batches.
+
+### Molecular cross-sections
+
+`spectral.opacity_xsec(nu, nu_s, S_T, dnu_D, gamma_L)` evaluates all Voigt wings on an increasing wavenumber vector in inverse centimeters. Supply equal-length line vectors of shifted centers, integrated strengths, Doppler widths (√2 times Gaussian sigma) and Lorentz half-widths. The result is in square centimeters per molecule for compatible line strengths. Use `backend="scipy"` for a direct reference. `compute_line_params_exomol` prepares a state and `opacity_xsec_pt_grid` batches paired pressures (bar), temperatures (K) and partition functions.
+
+```python
+import numpy as np
+from astro_accel import spectral
+
+grid = np.linspace(999., 1001., 1024)
+cross_section = spectral.opacity_xsec(grid, [1000.], [1e-20], [.01], [.002])
+```
+
+### PSF-convolved morphology
+
+`imaging.sersic_fit(data, start, psf=psf, inv_vars=weights, backend="cpu")` takes [N,H,W] images, [N,7] starts and an odd normalized PSF up to 21×21. Batch columns are x, y, intensity at the half-light radius, half-light radius in pixels, index, axis ratio and angle in radians. True mask values or zero weights exclude pixels. The batch returns parameters, χ², status and iterations. Positive status means convergence, zero means the iteration limit and negative means a stall. `sersic_fit_batch(images, inv_vars, p_inits, psf)` exposes solver tolerances. `sersic_planes(p, shape, psf)` returns intensity followed by seven derivative planes. The original 2D 25×25 CPU interface retains its order (intensity, radius, index, x, y, ratio, angle) and SciPy return tuple.
+
+### Neutrino profiles
+
+Use `with neutrino.icecube_stack(data, backend="cpu") as engine:` to reuse a catalog. Provide event vectors `ra_rad`, `dec_rad`, `sigma_rad`, `period` (five populated periods numbered 0–4) and `b_spat`, plus `gamma_grid` of length G ≤ 32 and `e_ratio` shaped [events,G]. Pass source angles in radians to `engine.eval_stack_profile(ra, dec, f_k, w_tilde, ns_grid)`. For M ≤ 128 sources, normalize period fractions [5,G] over periods and source weights [5,M,G] over sources. The optional signal-count grid spans zero to the smaller of 500 and half the minimum period count divided by its fraction. The result includes the TS grid and profiled maxima. Use `scramble_trials_single(ra, dec, f_k, n_trials, seed)` for scalar angles or `scramble_trials_stack(ra, dec, f_k, w_tilde, n_trials, seed)` for a stack. The angular prefilter uses ten event errors and the CUDA profile uses a five-term expansion for small contributions.
+
+### Pulsar timing arrays
+
+`plan = pulsar.pta_like(R, y, positions, span=seconds)` takes whitened timing-projected square design blocks [P,M,M], residuals [P,M] and unit sky vectors [P,3]. Supply the observation span in seconds (default 5854.878 days). M is twice the number of Fourier frequencies, up to 60 columns on CUDA. Call `plan(draws, model="HD", backend="cpu")` or select `"CURN"`. Each [batch,P+1,2] draw gives log10 amplitude and spectral slope for the common process followed by each pulsar. Scores omit parameter-independent constants.
+
+### Gravitational-wave relative binning
+
+`gw.TaylorF2Source(mass, eta, distance, tidal, delta_tidal)` takes detector-frame chirp mass in solar masses, symmetric mass ratio, distance in Mpc and optional tidal terms. Use `idx = gw.relative_edges(f, ref, dm, dt, chi)` for a mass and time offset envelope, then `summary = gw.relative_summary(f, data, fiducial, inv_psd, idx)` on a uniform positive frequency grid with [detector,frequency] arrays. `gw.relative_binning(summary, ref, draws)` returns log likelihood ratios for seven-column draws containing the five source fields, relative time in seconds and GW phase in radians. For repeated CUDA batches cache `evaluate = summary.cuda()` and call `evaluate(ref.prepare(draws))`. Geometry and frequency support must remain fixed. Cubic interpolation approximates the full grid. Validate the bin spacing over your prior against `chi=0`, which retains all points.
+
+## Earlier kernels
 
 The new numerical routines default to `backend="cpu"` and also accept `"cuda"` unless noted below. The neighbor search and disk transport default to `"auto"`. Use Linux x86-64, GCC with OpenMP, AVX2, FMA and glibc libmvec for compiled CPU paths. The GPU implementations target CUDA 12 and SM 8.9 with CuPy, NVRTC, nvcc and cuBLAS. The optical traversal path also needs a ray tracing driver and OptiX headers. Set `OPTIX_INCLUDE_DIR` to the header directory if needed. For transit timing install mpmath, for cache records install zfpy, and for focal distance preparation install galpy. The [occultation header license](../src/astro_accel/_kernels/occult/upstream/LICENSE) accompanies the code.
 

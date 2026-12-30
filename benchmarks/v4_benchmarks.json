@@ -8,8 +8,8 @@
   },
   "hardware": {
     "cpu_host": "16-vCPU Linux x86-64 (AVX2 + FMA, GCC 11.4, OpenMP)",
-    "gpu_l4": "NVIDIA L4 24 GB (CUDA 12.6, FP64)",
-    "gpu_a100": "NVIDIA A100-SXM4 40 GB (CUDA 12.6, FP64)"
+    "gpu_l4": "L4 24 GB (CUDA 12.6, FP64)",
+    "gpu_a100": "A100-SXM4 40 GB (CUDA 12.6, FP64)"
   },
   "packages": {
     "astro_accel": "4.0.0",
@@ -221,7 +221,7 @@
       "workload": "Modular MST Series (v^40, e^40 + 4-prime CRT)",
       "shape": "32 physics tasks x 4 primes (128 tasks)",
       "api": "gw.modular_mst_batch",
-      "device": "NVIDIA L4 (incl. H2D + D2H + host CRT)",
+      "device": "L4 (incl. H2D + D2H + host CRT)",
       "astro_accel_ms": 416.32,
       "primary_baseline": "python-flint exact Q (CPU)",
       "primary_baseline_ms": 248962.51,
@@ -236,7 +236,7 @@
       "workload": "Spin-Weighted Spheroidal Harmonics (s = -2)",
       "shape": "10,000 modes (l in [2, 9], c in [-3.5, 3.5])",
       "api": "gw.spheroidal_harmonics",
-      "device": "NVIDIA A100 (L4: 45.12 ms)",
+      "device": "A100 (L4: 45.12 ms)",
       "astro_accel_ms": 44.79,
       "primary_baseline": "pybhpt 1.1.1 (1-core CPU)",
       "primary_baseline_ms": 20890.94,
@@ -248,7 +248,7 @@
       "workload": "Kerr Equatorial Geodesics",
       "shape": "10,000 orbits (|a| <= 0.998, p - p_sep >= 1e-3)",
       "api": "gw.kerr_geodesics",
-      "device": "NVIDIA A100 (L4: 18.04 ms)",
+      "device": "A100 (L4: 18.04 ms)",
       "astro_accel_ms": 2.1,
       "primary_baseline": "pybhpt 1.1.1 (1-core CPU)",
       "primary_baseline_ms": 400.36,
@@ -263,7 +263,7 @@
       "workload": "Sasaki-Nakamura Teukolsky Flux Grid",
       "shape": "1,000 eccentric Kerr orbits (84,600 modes, l_max=4, |n|<=4)",
       "api": "gw.sasaki_nakamura_flux",
-      "device": "NVIDIA A100 (L4: 6,342.17 ms)",
+      "device": "A100 (L4: 6,342.17 ms)",
       "astro_accel_ms": 455.37,
       "primary_baseline": "pybhpt 1.1.1 (8-core CPU)",
       "primary_baseline_ms": 17353.0,

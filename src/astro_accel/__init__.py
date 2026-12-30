@@ -20,7 +20,7 @@ __all__ = [
     "shift_and_stack_fp32",
 ]
 
-__version__ = "4.0.0"
+__version__ = "4.1.0"
 MODULES = (
     "timeseries",
     "spatial",
@@ -45,6 +45,8 @@ MODULES = (
     "astrometry",
     "xray_events",
     "pulsar_timing",
+    "pulsar",
+    "neutrino",
     "blendsolve",
     "spectral_cube",
 )

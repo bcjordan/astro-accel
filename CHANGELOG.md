@@ -1,5 +1,11 @@
 # Changes
 
+## 4.1.0
+
+- Added AVX2/OpenMP and CUDA FP64 engines for untruncated Voigt opacity, PSF-convolved Sérsic batches, IceCube stacking and sky scrambles, pulsar timing likelihoods and fixed-sky TaylorF2 relative binning.
+- Added the `neutrino` and `pulsar` modules. Preserved the single-stamp `imaging.sersic_fit` contract. See the [kernel guide](docs/KERNELS.md) for batch parameter order and status codes.
+- Extended `astro-accel checkasm` with five differential checks and distribution verification with all new native sources. [Benchmark notes](BENCHMARKS.md) distinguish full-grid and binned likelihood errors, conditional fit accuracy and projected timings.
+
 ## 4.0.0
 
 - Added 36 verified kernel families across time series, imaging, strong lensing, clustering, statistics, dynamics, spectroscopy, cosmology, radio, radiative transfer, gravitational-wave Kerr BHPT (`gw.kerr_geodesics`, `gw.spheroidal_harmonics`, `gw.sasaki_nakamura_flux`), and 30-bit multi-prime modular perturbation series (`gw.modular_bivariate_mul`, `gw.modular_bivariate_inv`, `gw.modular_mst_batch`, `gw.crt_rational_reconstruct`).

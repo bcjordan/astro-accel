@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 dist = root / "dist"
 (wheel,) = dist.glob("*.whl")
 (source,) = dist.glob("*.tar.gz")
-prefix = "astro_accel-4.0.0"
+prefix = "astro_accel-4.1.0"
 assert wheel.name == prefix + "-py3-none-any.whl" and source.name == prefix + ".tar.gz"
 pkg = root / "src" / "astro_accel"
 files = {
@@ -24,10 +24,22 @@ assert (
             if n.startswith("astro_accel/_kernels/") and n.count("/") > 2
         }
     )
-    == 61
+    == 66
 )
 for name in [
     "py.typed",
+    "_kernels/opacity_xsec/opacity_voigt_common.h",
+    "_kernels/opacity_xsec/opacity_xsec.cpp",
+    "_kernels/opacity_xsec/opacity_xsec.cu",
+    "_kernels/relative_binning/relbin.cpp",
+    "_kernels/relative_binning/relbin.cu",
+    "_kernels/sersic_fit/sersic_common.h",
+    "_kernels/sersic_fit/sersic_cpu.cpp",
+    "_kernels/sersic_fit/sersic_gpu.cu",
+    "_kernels/pta_like/pta.cpp",
+    "_kernels/pta_like/pta.cu",
+    "_kernels/icecube_stack/icecube_stack_cpu.cpp",
+    "_kernels/icecube_stack/icecube_stack_gpu.cu",
     "_kernels/simd/build.sh",
     "_kernels/dust/distance.json",
     "_kernels/occult/upstream/LICENSE",
@@ -87,6 +99,7 @@ with zipfile.ZipFile(wheel) as z, tarfile.open(source) as tar:
             z.read(f"{prefix}.dist-info/licenses/{name}") == (root / name).read_bytes()
         )
     for path in [
+        "CHANGELOG.md",
         "CITATION.cff",
         "LICENSE",
         "NOTICE",
@@ -104,5 +117,5 @@ with zipfile.ZipFile(wheel) as z, tarfile.open(source) as tar:
             tar.extractfile(f"{prefix}/{path}").read() == (root / path).read_bytes()
         ), path
 print(
-    f"Verified {len(files)} runtime files across source, sdist and wheel, including 61 kernel directories."
+    f"Verified {len(files)} runtime files across source, sdist and wheel, including 66 kernel directories."
 )

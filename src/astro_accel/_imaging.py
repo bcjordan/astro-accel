@@ -2,9 +2,10 @@ from functools import cache
 
 import numpy as np
 
-from ._dispatch import dispatch
+from ._dispatch import auto_backend, dispatch
 from ._kernels import lacosmic, lanczos, psf, sersic, shiftstack, zogy
 from ._kernels.lacosmic.reference import reference
+from ._kernels.sersic_fit import sersic_fit_batch
 
 
 @dispatch(cuda=False)
@@ -32,8 +33,42 @@ def shift_stack(planes, offsets, *, backend="auto"):
     return shiftstack.stack(planes, offsets, backend, block=(16, 16))
 
 
+def sersic_fit(
+    data, start, mask=None, psf=None, max_nfev=100, *, backend="auto", inv_vars=None
+):
+    """Fit one legacy 25×25 stamp or a weighted batch of [N,H,W] stamps.
+
+    Single stamps use (Ie, Re, n, x, y, q, PA) and return the original
+    SciPy tuple. Batches use (x, y, Ie, Re, n, q, PA) and return parameters,
+    chi-square, status and iterations. True mask entries are excluded.
+    """
+    if np.ndim(data) == 3:
+        if psf is None:
+            raise ValueError("A PSF is required for batched fits")
+        weights = (
+            np.ones_like(data, dtype=float)
+            if inv_vars is None
+            else np.asarray(inv_vars, float)
+        )
+        if mask is not None:
+            if np.shape(mask) != np.shape(data):
+                raise ValueError("Mask must match the image batch")
+            weights = np.where(mask, 0.0, weights)
+        return sersic_fit_batch(
+            data,
+            weights,
+            start,
+            psf,
+            max_iter=max_nfev,
+            backend=auto_backend(backend, small=len(data) < 32),
+        )
+    if inv_vars is not None:
+        raise ValueError("Inverse variances require batched inputs")
+    return _single_sersic(data, start, mask, psf, max_nfev, backend=backend)
+
+
 @dispatch(cuda=False)
-def sersic_fit(data, start, mask=None, psf=None, max_nfev=100, *, backend="auto"):
+def _single_sersic(data, start, mask, psf, max_nfev, *, backend="auto"):
     """Fit Ie, re, n, x, y, q, PA on a 25 by 25 stamp with a 5 by 5 PSF."""
     return sersic.fit(
         data,

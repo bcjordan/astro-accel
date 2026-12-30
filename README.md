@@ -1,14 +1,28 @@
-# astro-accel 4.0.0
+# astro-accel 4.1.0
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25775352.svg)](https://doi.org/10.5281/zenodo.25775352)
 
-High-precision CPU (AVX2/OpenMP) and CUDA astronomy kernels for Python. `astro-accel` ships six batched core routines alongside 36 verified kernel families covering time series, imaging, strong lensing, clustering, density estimation, dynamics, spectroscopy, cosmology, gravitational-wave Kerr black-hole perturbation theory (BHPT), and exact modular perturbation series.
+High-precision CPU (AVX2/OpenMP) and CUDA astronomy kernels for Python. `astro-accel` ships six batched core routines alongside specialist kernels covering time series, imaging, strong lensing, clustering, density estimation, dynamics, spectroscopy, cosmology, gravitational-wave Kerr black-hole perturbation theory (BHPT), and exact modular perturbation series.
 
 [Benchmarks](BENCHMARKS.md) · [Kernel guide](docs/KERNELS.md) · [Prior art](docs/PRIOR_ART.md) · [Core methods](paper/paper.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 
+## Five FP64 engines in 4.1
+
+| Python entry point | Example workload | Matched warm speedup |
+|---|---|---|
+| `spectral.opacity_xsec` | 100,000 HCN lines, 50,000 wavenumbers | 3,716× vs 16-process SciPy on CPU, 609× vs JAX x64 on L4 |
+| `imaging.sersic_fit` | 1,012 PSF-convolved 64×64 stamps | 5.51× vs 16-thread Numba on CPU, 4.01× vs JAX x64 on L4 |
+| `neutrino.icecube_stack` | Profile of 100 sources over 1,134,450 events | 17.0× vs JAX x64 on L4 |
+| `pulsar.pta_like` | 4,096 uncorrelated common red-noise draws | 5.05× vs 16-process SciPy on CPU, 3.44× vs JAX x64 on L4 |
+| `gw.relative_binning` | 10,000 binary neutron star draws | 2.46× vs 16-thread Numba for the same cubic approximation |
+
+These are measurements of the underlying engines before packaging. The [benchmark notes](BENCHMARKS.md) separate measured batches from projections and explain numerical limits. For GW170817, cubic binning accelerated the full-grid CPU calculation by 580×. The shorter GW150914 binary black hole grid yielded only 1.04×. FP64 evaluation preserves the chosen binned model, which approximates the full waveform likelihood.
+
+## Earlier performance measurements
+
 ![astro-accel 4.0.0 matched CPU and GPU benchmarks](docs/astro_accel_v4_benchmarks.png)
 
-## Verified Performance Highlights
+### Version 4.0 highlights
 
 All timings below are warm medians of 7 runs with verified **exact FP64 parity** on identical host inputs and outputs. Parallel CPU baselines execute real wall-clock 16-worker pools or 16 native threads on the same 16-vCPU host. All GPU timings are **end-to-end host-to-host**, including H2D and D2H transfers.
 
@@ -24,7 +38,7 @@ All timings below are warm medians of 7 runs with verified **exact FP64 parity**
 | Exact Dual-Tree 6D KDE | 100k × 6D stars | **2.43 s** | 30.17 s (`scikit-learn` 16-proc) | **12.4×** | **7.5×** `SciPy` · **2.40×** `Numba` |
 | Fast Radon Streak Transform | 2048², 4 quadrants | **810 ms** | 4.02 s (`NumPy` Pool4) | **4.96×** | **2.30×** vs `Numba` 16T |
 
-### Matched GPU-to-GPU (NVIDIA L4 vs NVIDIA L4, FP64, incl. H2D + D2H)
+### Matched GPU-to-GPU (L4 vs L4, FP64, incl. H2D + D2H)
 
 | Workload | Problem Size | `astro-accel` L4 | Matched L4 Competitor | Speedup | Cross-Device Note |
 |---|---|---:|---:|---:|---|
@@ -113,13 +127,14 @@ print("Max Wronskian error:", diag["max_wronskian_err"])
 All batched core routines return `Result(values, run_info)` with `backend_used`, output `shape`, `timing_ms`, `peak_vram_mb`, and optional `output_sha256` (`compute_hash=True`). Time series use flat observations and integer CSR offsets.
 
 - **Time series (`astro_accel`, `astro_accel.timeseries`)**: `batched_lomb_scargle`, `multiband_ls`, `iccf_reverberation`, `batched_bls`, `batched_occultation_filter`, `mandel_agol`, `starry_occult`, `tls_search`, `pdm_aov`.
-- **Gravitational waves & perturbation theory (`astro_accel.gw`)**: `sasaki_nakamura_flux`, `kerr_geodesics`, `spheroidal_harmonics`, `modular_bivariate_mul`, `modular_bivariate_inv`, `modular_mst_batch`, `crt_rational_reconstruct`, `matched_filter`.
+- **Gravitational waves & perturbation theory (`astro_accel.gw`)**: `relative_binning`, `sasaki_nakamura_flux`, `kerr_geodesics`, `spheroidal_harmonics`, `modular_bivariate_mul`, `modular_bivariate_inv`, `modular_mst_batch`, `crt_rational_reconstruct`, `matched_filter`.
+- **Neutrinos and pulsar timing** use `neutrino.icecube_stack` and `pulsar.pta_like`.
 - **Inference, statistics & clustering (`inference`, `statistics`, `clustering`)**: `carma_kalman` / `CarmaBank`, `celerite_semi_separable`, `nystrom_pcg`, `kde_dualtree`, `hdbscan_boruvka`, `empca_weighted`.
-- **Imaging, lensing & spectroscopy (`imaging`, `lensing`, `spectral`)**: `shift_and_stack_fp32`, `forced_psf_photometry`, `radon_streak`, `alard_lupton`, `epsf_build`, `kron_deblend`, `epl_multiplane`, `hsm_shear`, `shear_2pt`, `batched_template_chi2`, `xspec_rmf_cash`, `kelson_sky_bspline`.
+- **Imaging, lensing & spectroscopy (`imaging`, `lensing`, `spectral`)**: `opacity_xsec`, `sersic_fit`, `shift_and_stack_fp32`, `forced_psf_photometry`, `radon_streak`, `alard_lupton`, `epsf_build`, `kron_deblend`, `epl_multiplane`, `hsm_shear`, `shear_2pt`, `batched_template_chi2`, `xspec_rmf_cash`, `kelson_sky_bspline`.
 - **Dynamics, astrometry, cosmology, radio & I/O**: `actions_staeckel`, `gaia_orbit`, `wcs_solve`, `heliolinc`, `orbit_iod`, `ias15_ttv`, `fmm_gravity`, `threepcf_slepian`, `master_coupling`, `halomf_sigma`, `rm_synthesis`, `optix_neighbors`, `mcrt_dda`, `bayestar_los`, `fits_ring_zfp`, `simd`.
 
 See [docs/KERNELS.md](docs/KERNELS.md) for complete signatures, backend dispatch rules, and domain bounds.
 
 ## Verification and Citation
 
-Run `python -m build` and `python verify_dist.py` to build and verify byte-identical source and wheel distributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for test instructions, [BENCHMARKS.md](BENCHMARKS.md) for benchmark methodology, and [CITATION.cff](CITATION.cff) for citation metadata.
+Run `python -m build` and `python verify_dist.py` to compare every runtime file byte for byte across the source tree, wheel and source archive. See [CONTRIBUTING.md](CONTRIBUTING.md) for test instructions, [BENCHMARKS.md](BENCHMARKS.md) for benchmark methodology, and [CITATION.cff](CITATION.cff) for citation metadata.

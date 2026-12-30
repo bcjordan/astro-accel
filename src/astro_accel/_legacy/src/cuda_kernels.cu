@@ -1,7 +1,7 @@
 // Fused CUDA C++ Kernels for Billion-Row Spherical Sky Crossmatching,
 // Wide-Binary All-Pairs (Warp-Cooperative), Proper-Motion Propagation, & Union-Find Dedup.
 //
-// Designed for NVIDIA L40S (Ada Lovelace, 96 MB L2) and portable across CUDA 11/12+.
+// Designed for L40S (Ada Lovelace, 96 MB L2) and portable across CUDA 11/12+.
 // Exactness guarantee:
 //   - Conservative FP32 chord filter (+2e-6 rad margin) -> exact FP64 chord verify
 //   - Zero pole singularities, zero RA=0/360 wraparound bugs

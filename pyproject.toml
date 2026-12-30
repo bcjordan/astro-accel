@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "astro-accel"
-version = "4.0.0"
+version = "4.1.0"
 requires-python = ">=3.11"
 authors = [{name = "Brian Jordan"}]
 dependencies = ["numpy>=1.26", "scipy>=1.13", "mpmath>=1.3"]

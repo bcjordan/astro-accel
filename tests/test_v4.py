@@ -605,7 +605,7 @@ def test_kde_adaptive(rng):
 
 
 def test_dispatch_rejects_unapproved_modes():
-    assert aa.__version__ == "4.0.0"
+    assert aa.__version__ == "4.1.0"
     assert not hasattr(aa.inference, "rsvd")
     for fn, args in [
         (aa.imaging.radon_streak, (np.zeros((8, 8)),)),

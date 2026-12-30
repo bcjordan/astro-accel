@@ -1,4 +1,4 @@
-// NVIDIA CUDA C++ kernels for  (optimized for NVIDIA L40S Ada Lovelace sm_89 & Ampere/Hopper):
+// CUDA C++ kernels tuned for L40S (sm_89) and Ampere/Hopper.
 //   1. Exact O(N) Semi-Separable DRW / SHO GP & Two-Band Reverberation-Lag Likelihood
 //      - : Merged-time 1D Kalman filter (shared-memory optical+IR per star, threads across lags)
 //      - : Optical RTS Smoother + O(N_ir) Conditional Markov-Bridge (beta, s, a) Profiler

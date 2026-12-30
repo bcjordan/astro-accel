@@ -55,7 +55,7 @@ def build(module, gpu=False, ordered=False):
 
 
 @cache
-def native_library(module, source, gpu=False, flags=()):
+def native_library(module, source, gpu=False, flags=(), *, timeout=90):
     """Compile one translation unit without writing beside the installed sources."""
     if gpu:
         args = ["nvcc", "-arch=sm_89", "--fmad=false", "-Xcompiler=-fPIC"]
@@ -75,6 +75,6 @@ def native_library(module, source, gpu=False, flags=()):
                 so,
             ],
             check=True,
-            timeout=90,
+            timeout=timeout,
         )
         return ctypes.CDLL(str(so))

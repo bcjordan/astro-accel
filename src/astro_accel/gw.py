@@ -24,6 +24,10 @@ from ._kernels.modular_series import (
     modular_bivariate_mul,
     modular_mst_batch,
 )
+from ._kernels.relative_binning import Source as TaylorF2Source
+from ._kernels.relative_binning import edges as relative_edges
+from ._kernels.relative_binning import relative_binning
+from ._kernels.relative_binning import summarize as relative_summary
 
 
 @dispatch
@@ -40,6 +44,10 @@ def matched_filter(s, w, masks, start, n, *, backend="auto"):
 
 
 __all__ = [
+    "TaylorF2Source",
+    "relative_edges",
+    "relative_summary",
+    "relative_binning",
     "FluxDiagnosticsResult",
     "FluxResult",
     "KerrGeodesicsResult",

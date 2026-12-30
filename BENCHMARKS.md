@@ -1,4 +1,34 @@
-# Benchmarks for astro-accel 4.0.0
+# Benchmarks for astro-accel 4.1.0
+
+## FP64 engines in 4.1
+
+These warm medians come from the pre-integration engine benchmarks. They measure the numerical workloads below, excluding compilation, archive preparation and one-time setup. The installed wheel has separate correctness tests. CPU rows compare 16 threads with 16 workers on the same host. GPU rows compare L4 runs including per-call transfers and synchronized readback. Fixed catalogs, PTA designs and GW summaries can stay resident. Each row uses the same input problem for both timings.
+
+| Workload | Device | Engine | Comparator | Ratio |
+|---|---|---:|---:|---:|
+| ExoMol HCN, 100k lines × 50k points | CPU | 12.67 ms | SciPy wofz, 47.09 s | 3,716× |
+| Same HCN grid | L4 | 14.85 ms | JAX x64, 9.04 s / PyTorch FP64, 16.39 s | 609× / 1,104× |
+| ExoMol HCN, 500k × 100k | L4 | 75.30 ms | JAX x64, 85.01 s / PyTorch FP64, 163.84 s | 1,129× / 2,176× |
+| Sérsic, 512 Euclid VIS + 500 synthetic 64×64 stamps | CPU | 3.0740 s | Numba, 16.9434 s | 5.51× |
+| Same 64×64 stamps | L4 | 1.8527 s | JAX x64, 7.4259 s / PyTorch FP64, 2.9703 s | 4.01× / 1.60× |
+| Sérsic, 500 synthetic 128×128 stamps | CPU | 3.5916 s | Numba, 32.8897 s | 9.16× |
+| Same 128×128 stamps | L4 | 3.3884 s | JAX x64, 18.4887 s / PyTorch FP64, 6.1985 s | 5.46× / 1.83× |
+| IceCube, 100 sources, 26 × 64 profile and optimization | L4 | 28.7 ms | JAX x64, 486.6 ms / PyTorch FP64, 359.8 ms | 17.0× / 12.6× |
+| 67 pulsars, 4,096 CURN draws | CPU | 52.78 ms | SciPy, 266.62 ms | 5.05× |
+| Same CURN batch | L4 | 41.09 ms | JAX x64, 141.16 ms / PyTorch FP64, 164.57 ms | 3.44× / 4.00× |
+| 67 pulsars, 128 Hellings–Downs draws | CPU | 476.61 ms | SciPy, 899.36 ms | 1.89× |
+| GW170817 BNS, 10k cubic likelihoods | CPU | 2.799 ms | Numba, 6.898 ms | 2.46× |
+| GW150914 BBH, 10k cubic likelihoods | CPU | 2.039 ms | Numba, 2.719 ms | 1.33× |
+
+### Accuracy and scope
+
+* **Opacity.** All line wings contribute. Finite-order multipoles and Chebyshev interpolation accelerate well-separated tiles. On the smaller HCN grid the maximum relative difference was 1.82e-14 against direct SciPy and 4.77e-15 between backends on identical input arrays. The CPU also ran the larger grid in 65.22 ms. The larger L4 reference timings came from a separate run on the same workload and device class.
+* **Sérsic.** Both batches used 80 iterations at most, a double-Gaussian PSF and disabled CUDA multiply-add contraction. The 64×64 comparison had 573 jointly converged fits out of 1,012. Their maximum relative parameter difference was 1.17e-6. For 128×128, 367 of 500 jointly converged with maximum difference 1.05e-5. Check fit status. Astropy with SciPy TRF used stratified 64- and 16-object subsets on 16 processes. Linear projections of 34.55 and 613.70 s imply 11.2× and 170.9×, respectively. These estimates use a different optimizer.
+* **IceCube.** The unpruned reference and both backends agreed within 3.41e-13 in profile TS for two controls and a 100-blazar stack. For NGC 1068, 10,000 right-ascension scrambles took 1.3818 s on L4. A 200-trial JAX x64 measurement of 1.884 s projects to 94.19 s at 10,000 trials (68.2× estimated). The 100-blazar stack was consistent with background (empirical p = 0.321).
+* **PTA.** Fixed timing and white noise, 14 Fourier pairs, single-threaded BLAS. The maximum pairwise FP64 log likelihood difference was 8.572e-11 on 256 validation draws per model. Single-process Enterprise measured 9.86570 s for CURN and 11.93314 s for HD. The 16-thread CPU times correspond to 186.9× and 25.0× against that single process. These ratios compare different worker counts. The fastest measured CURN path was CUDA and the fastest HD path was CPU (CUDA HD took 835.22 ms).
+* **Relative binning.** Exact FP64 evaluation of the cubic relative-binning expression uses a fixed-sky, restricted TaylorF2 model. At phase spacing χ = 0.03, BNS used 271 bins across 259,585 grid points and BBH used 86 across 177. Full-grid AVX2 took 1,624.282 and 2.127 ms (580.39× and 1.04× method speedups). Bilby linear binning with 16 processes took 73.801 and 33.361 ms (26.37× and 16.36×). Its linear expansion differed from cubic by up to 0.198 and 0.829 in log likelihood. CUDA took 3.130 and 2.797 ms, slower than native CPU for both. Against the same cubic model, FP64 backend differences stayed within 9.09e-13. Against direct strain the maximum errors on 1,000 draws were 7.608e-4 and 5.387e-3. The BNS refinement sequence missed strict monotonicity at the rounding floor. The primary BBH mass interval missed the reference with the narrow time prior. These timings cover likelihood batches only.
+
+## Version 4.0 measurements
 
 ![astro-accel 4.0.0 matched CPU and GPU benchmarks](docs/astro_accel_v4_benchmarks.png)
 
@@ -9,7 +39,7 @@ All benchmarks below measure the installed `astro-accel 4.0.0` release head-to-h
 - **Timing statistic:** Warm median of 7 runs after JIT warmup (3 runs for baselines exceeding 15 s per call).
 - **Matched CPU fairness:** Parallel CPU competitors (`Astropy`, `PyCCF`, `celerite2`, `lenstronomy`, `SciPy`, `NumPy`, `scikit-learn`, `hdbscan`, `Numba`) are timed as **actual elapsed wall clock** across 16 workers (`OMP_NUM_THREADS=1` inside forked processes) or 16 native threads on the same **16-vCPU Linux x86-64 (AVX2 + FMA, GCC 11.4, OpenMP)** host.
 - **End-to-end GPU fairness:** All GPU timings include **H2D transfer, kernel execution, device synchronization, and D2H transfer** (plus host 4-prime Chinese Remainder Theorem reconstruction for modular series).
-- **GPU hosts:** **NVIDIA L4 (24 GB, CUDA 12.6)** for matched GPU-to-GPU comparisons and modular series; **NVIDIA A100-SXM4 (40 GB, CUDA 12.6)** and **NVIDIA L4** for high-throughput FP64 Kerr BHPT grids.
+- **GPU hosts:** **L4 (24 GB, CUDA 12.6)** for matched GPU-to-GPU comparisons and modular series; **A100-SXM4 (40 GB, CUDA 12.6)** and **L4** for high-throughput FP64 Kerr BHPT grids.
 - **Software stack:** `astro_accel==4.0.0`, `numpy==2.1.3`, `scipy==1.15.3`, `astropy==8.0.3`, `numba==0.68.1`, `scikit-learn==1.9.1`, `celerite2==0.3.3`, `lenstronomy==1.14.3`, `nifty-ls==1.1.0`, `cufinufft==2.6.0`, `cupy==13.6.0`, `torch==2.6.0+cu124`, `jax==0.5.3`, `pybhpt==1.1.1`.
 - **Machine-readable records:** [benchmarks/v4_benchmarks.json](benchmarks/v4_benchmarks.json) and [benchmarks/survey.json](benchmarks/survey.json).
 
@@ -29,9 +59,9 @@ All benchmarks below measure the installed `astro-accel 4.0.0` release head-to-h
 
 ---
 
-## Matched GPU-to-GPU (NVIDIA L4 vs NVIDIA L4, FP64, incl. H2D + D2H)
+## Matched GPU-to-GPU (L4 vs L4, FP64, incl. H2D + D2H)
 
-Every GPU measurement below runs on the same **NVIDIA L4** with identical host NumPy inputs and host NumPy outputs.
+Every GPU measurement below runs on the same **L4** with identical host NumPy inputs and host NumPy outputs.
 
 | Workload | Problem Size | `astro-accel` L4 | Matched L4 Competitor | Matched L4 Speedup | H2D + D2H Share | FP64 Parity | Cross-Device vs 16-Worker CPU |
 |---|---|---:|---:|---:|---:|---|---|

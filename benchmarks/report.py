@@ -36,7 +36,7 @@ def index():
         assert host["astro-accel"] == "1.2.0"
         m = r["method"]
         if m in ("cuda", "cufinufft"):
-            gpu = host["gpu"].removeprefix("NVIDIA ")
+            gpu = host["gpu"]
             m = gpu if m == "cuda" else "cuFINUFFT " + gpu
         batch = data.setdefault(r["case"], {}).setdefault(r["n"], {})
         assert m not in batch, (r["case"], r["n"], m)

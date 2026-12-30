@@ -320,6 +320,10 @@ def checkasm(*, full=False):
         kerr_summary, kerr_errors = _check_kerr_bhpt()
         result["kerr_bhpt"] = kerr_summary
         result["errors"].extend(kerr_errors)
+        from ._fp64_checks import check_engines
+        engines, errors = check_engines(kerr_summary["backends"])
+        result["fp64_engines"] = engines
+        result["errors"].extend(errors)
         if result["errors"]:
             raise AssertionError(result["errors"])
         return result

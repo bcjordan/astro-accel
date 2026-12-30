@@ -5,8 +5,7 @@ type: software
 authors:
   - family-names: Jordan
     given-names: Brian
-version: 4.0.0
+version: 4.1.0
 license: MIT
 repository-code: https://github.com/bcjordan/astro-accel
 doi: 10.5281/zenodo.25775352
-repository-code: https://github.com/bcjordan/astro-accel

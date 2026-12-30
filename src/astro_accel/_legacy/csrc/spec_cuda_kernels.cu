@@ -1,4 +1,4 @@
-// Unified NVIDIA CUDA C++ Spectral Fitting & Template Matching Kernels
+// Unified CUDA C++ Spectral Fitting & Template Matching Kernels
 // Targets SM 8.0+ (Ampere/Ada/Hopper) with warp-cooperative reductions & shared-memory tiling.
 
 #include <cuda_runtime.h>

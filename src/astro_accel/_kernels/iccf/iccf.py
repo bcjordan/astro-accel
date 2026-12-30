@@ -14,7 +14,7 @@ from .fixtures import LAGS, draws
 
 @lru_cache(maxsize=2)
 def build(backend):
-    """Build once per process. The GPU target is NVIDIA Ada (sm_89)."""
+    """Build once per process. The GPU target is Ada (sm_89)."""
     if backend not in ("cpu", "cuda"):
         raise ValueError("backend must be cpu or cuda")
     root = Path(__file__).resolve().parent
